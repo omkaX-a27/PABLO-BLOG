@@ -1,0 +1,158 @@
+{
+  "entities": {
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "A published blog post on PABLO'S BLOG authored by the site owner.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Headline of the blog post."
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[a-z0-9-]+$",
+          "description": "URL-friendly slug for the post permalink."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Essays", "Ideas", "Guides"],
+          "description": "Sidebar category grouping."
+        },
+        "topicLabel": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Short descriptive topic label shown beside the post date."
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50000,
+          "description": "Full post body prose (paragraphs separated by blank lines; ## for subheadings)."
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 250000,
+          "description": "Optional image URL or compressed inline image data URI."
+        },
+        "captionLabel": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Subtle uppercase micro-label displayed beneath the photo."
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Editorial caption text beneath the photo."
+        },
+        "publishedDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Human-readable publish date string."
+        },
+        "readTimeMinutes": {
+          "type": "number",
+          "description": "Estimated reading time in minutes."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the authenticated author."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "title",
+        "slug",
+        "category",
+        "topicLabel",
+        "body",
+        "photoUrl",
+        "captionLabel",
+        "caption",
+        "publishedDate",
+        "readTimeMinutes",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Subscriber": {
+      "title": "Subscriber",
+      "description": "Weekly digest email subscriber record (PII protected to admin read only).",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 200,
+          "description": "Subscriber email address."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server subscription timestamp."
+        }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "SiteProfile": {
+      "title": "SiteProfile",
+      "description": "Public author profile configuration (sidebar avatar and bio text).",
+      "type": "object",
+      "properties": {
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 250000,
+          "description": "Circular sidebar avatar URL or compressed image data URI."
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Short author bio shown on Pablo's Home Page."
+        },
+        "nowText": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Optional living Now page text."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["photoUrl", "bio", "nowText", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/BlogPost" },
+      "description": "Public blog posts managed exclusively by the authenticated admin email."
+    },
+    "/subscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/Subscriber" },
+      "description": "Newsletter subscriber emails; write-only for visitors, readable only by admin."
+    },
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteProfile" },
+      "description": "Public site profile settings editable only by admin."
+    }
+  }
+}

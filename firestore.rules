@@ -1,0 +1,164 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'omkar.dutta050@gmail.com';
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll([
+        'title',
+        'slug',
+        'category',
+        'topicLabel',
+        'body',
+        'photoUrl',
+        'captionLabel',
+        'caption',
+        'publishedDate',
+        'readTimeMinutes',
+        'authorUid',
+        'createdAt',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'title',
+        'slug',
+        'category',
+        'topicLabel',
+        'body',
+        'photoUrl',
+        'captionLabel',
+        'caption',
+        'publishedDate',
+        'readTimeMinutes',
+        'authorUid',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+      && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 200 && data.slug.matches('^[a-z0-9-]+$')
+      && data.category is string && data.category in ['Essays', 'Ideas', 'Guides']
+      && data.topicLabel is string && data.topicLabel.size() <= 100
+      && data.body is string && data.body.size() >= 1 && data.body.size() <= 50000
+      && data.photoUrl is string && data.photoUrl.size() <= 250000
+      && data.captionLabel is string && data.captionLabel.size() <= 120
+      && data.caption is string && data.caption.size() <= 400
+      && data.publishedDate is string && data.publishedDate.size() >= 1 && data.publishedDate.size() <= 60
+      && data.readTimeMinutes is number && data.readTimeMinutes >= 1 && data.readTimeMinutes <= 120
+      && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidSubscriber(data) {
+      return data.keys().hasAll(['email', 'createdAt'])
+      && data.keys().hasOnly(['email', 'createdAt'])
+      && data.email is string
+      && data.email.size() >= 5
+      && data.email.size() <= 200
+      && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+      && data.createdAt is timestamp;
+    }
+
+    function isValidSiteProfile(data) {
+      return data.keys().hasAll(['photoUrl', 'bio', 'nowText', 'updatedAt'])
+      && data.keys().hasOnly(['photoUrl', 'bio', 'nowText', 'updatedAt'])
+      && data.photoUrl is string && data.photoUrl.size() <= 250000
+      && data.bio is string && data.bio.size() <= 1000
+      && data.nowText is string && data.nowText.size() <= 2000
+      && data.updatedAt is timestamp;
+    }
+
+    match /posts/{postId} {
+      allow get: if isValidId(postId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(postId)
+        && isValidPost(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(postId)
+        && isValidPost(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'slug',
+          'category',
+          'topicLabel',
+          'body',
+          'photoUrl',
+          'captionLabel',
+          'caption',
+          'publishedDate',
+          'readTimeMinutes',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(postId);
+    }
+
+    match /subscribers/{subscriberId} {
+      allow get: if isAdmin() && isValidId(subscriberId);
+      allow list: if isAdmin();
+      allow create: if isValidId(subscriberId)
+        && isValidSubscriber(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(subscriberId);
+    }
+
+    match /siteSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(settingId)
+        && isValidSiteProfile(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(settingId)
+        && isValidSiteProfile(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'photoUrl',
+          'bio',
+          'nowText',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+  }
+}

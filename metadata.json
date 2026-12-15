@@ -1,0 +1,8 @@
+{
+  "name": "Phenomenal PABLO — Omkar Dutta",
+  "description": "Eternal Wisdom, Modern Voice. Personal essays, notes, and photography by Omkar Dutta on Indian philosophy, building digital products, and life in Kolkata.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
